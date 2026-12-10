@@ -1,5 +1,11 @@
 import 'package:flutter/services.dart';
 
+String formatRupiah(BigInt amount) {
+  final isNegative = amount.isNegative;
+  final digits = amount.abs().toString();
+  return 'Rp ${isNegative ? '-' : ''}${_formatThousands(digits)}';
+}
+
 class RupiahInputFormatter extends TextInputFormatter {
   static final _nonDigits = RegExp(r'[^0-9]');
   static final _digit = RegExp(r'[0-9]');
@@ -35,15 +41,15 @@ class RupiahInputFormatter extends TextInputFormatter {
       composing: TextRange.empty,
     );
   }
+}
 
-  String _formatThousands(String digits) {
-    final result = StringBuffer();
-    for (var index = 0; index < digits.length; index++) {
-      if (index > 0 && (digits.length - index) % 3 == 0) {
-        result.write('.');
-      }
-      result.write(digits[index]);
+String _formatThousands(String digits) {
+  final result = StringBuffer();
+  for (var index = 0; index < digits.length; index++) {
+    if (index > 0 && (digits.length - index) % 3 == 0) {
+      result.write('.');
     }
-    return result.toString();
+    result.write(digits[index]);
   }
+  return result.toString();
 }

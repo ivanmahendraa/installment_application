@@ -2,7 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/currency_formatter.dart';
+import '../utils/installment_calculator.dart';
 import '../utils/validators.dart';
+import '../widgets/installment_summary.dart';
+import '../widgets/tenor_selector.dart';
 
 class InstallmentApplicationPage extends StatefulWidget {
   const InstallmentApplicationPage({super.key});
@@ -21,6 +24,7 @@ class _InstallmentApplicationPageState
   final _downPaymentFieldKey = GlobalKey<FormFieldState<String>>();
   final _priceController = TextEditingController();
   final _downPaymentController = TextEditingController();
+  int _selectedTenor = 3;
 
   @override
   void dispose() {
@@ -34,6 +38,8 @@ class _InstallmentApplicationPageState
 
   @override
   Widget build(BuildContext context) {
+    final calculation = _currentCalculation;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Pengajuan Cicilan')),
       body: SafeArea(
@@ -109,6 +115,7 @@ class _InstallmentApplicationPageState
                         if (_downPaymentController.text.isNotEmpty) {
                           _downPaymentFieldKey.currentState?.validate();
                         }
+                        setState(() {});
                       },
                     ),
                     const SizedBox(height: 16),
@@ -128,7 +135,24 @@ class _InstallmentApplicationPageState
                         value,
                         productPrice: _priceController.text,
                       ),
+                      onChanged: (_) => setState(() {}),
                     ),
+                    const SizedBox(height: 24),
+                    TenorSelector(
+                      selectedTenor: _selectedTenor,
+                      onSelected: (tenor) {
+                        setState(() {
+                          _selectedTenor = tenor;
+                        });
+                      },
+                    ),
+                    if (calculation != null) ...[
+                      const SizedBox(height: 16),
+                      InstallmentSummary(
+                        calculation: calculation,
+                        tenorMonths: _selectedTenor,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -136,6 +160,27 @@ class _InstallmentApplicationPageState
           ),
         ),
       ),
+    );
+  }
+
+  InstallmentCalculation? get _currentCalculation {
+    final priceText = _priceController.text;
+    final downPaymentText = _downPaymentController.text;
+    if (validatePrice(priceText) != null ||
+        validateDownPayment(downPaymentText, productPrice: priceText) != null) {
+      return null;
+    }
+
+    final productPrice = BigInt.tryParse(priceText.replaceAll('.', ''));
+    final downPayment = BigInt.tryParse(downPaymentText.replaceAll('.', ''));
+    if (productPrice == null || downPayment == null) {
+      return null;
+    }
+
+    return calculateInstallment(
+      productPrice: productPrice,
+      downPayment: downPayment,
+      tenorMonths: _selectedTenor,
     );
   }
 }

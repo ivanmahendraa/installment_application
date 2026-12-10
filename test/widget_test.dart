@@ -28,6 +28,7 @@ void main() {
     expect(find.text('NIK wajib diisi.'), findsOneWidget);
     expect(find.text('Nomor WhatsApp wajib diisi.'), findsOneWidget);
     expect(find.text('Harga barang wajib diisi.'), findsOneWidget);
+    expect(find.text('Uang muka wajib diisi.'), findsOneWidget);
   });
 
   testWidgets('filters NIK input and validates its length in real time', (
@@ -161,6 +162,73 @@ void main() {
     await tester.enterText(find.byKey(_priceField), '9000000');
     await tester.pump();
     expect(find.text('DP minimal 20% dari harga barang.'), findsNothing);
+  });
+
+  testWidgets('updates the installment summary from valid inputs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Ringkasan Simulasi'), findsNothing);
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    await tester.enterText(find.byType(TextFormField).last, '3000000');
+    await tester.pump();
+
+    expect(find.text('Ringkasan Simulasi'), findsOneWidget);
+    expect(find.text('Rp 7.000.000'), findsOneWidget);
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '3 bulan'))
+          .selected,
+      isTrue,
+    );
+
+    final sixMonthChip = find.widgetWithText(ChoiceChip, '6 bulan');
+    await tester.ensureVisible(sixMonthChip);
+    await tester.tap(sixMonthChip);
+    await tester.pump();
+    expect(find.text('Rp 630.000'), findsOneWidget);
+    expect(find.text('Rp 7.630.000'), findsOneWidget);
+    expect(find.text('Rp 1.271.667'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, '4000000');
+    await tester.pump();
+    expect(find.text('Rp 6.000.000'), findsOneWidget);
+    expect(find.text('Rp 540.000'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_priceField), '12000000');
+    await tester.pump();
+    expect(find.text('Rp 8.000.000'), findsOneWidget);
+    expect(find.text('Rp 720.000'), findsOneWidget);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final twelveMonthChip = find.widgetWithText(ChoiceChip, '12 bulan');
+    await tester.ensureVisible(twelveMonthChip);
+    await tester.tap(twelveMonthChip);
+    await tester.pump();
+    expect(find.text('Rp 1.440.000'), findsOneWidget);
+    expect(find.text('Rp 786.667'), findsOneWidget);
+  });
+
+  testWidgets('hides the installment summary when calculation is invalid', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    await tester.enterText(find.byType(TextFormField).last, '2000000');
+    await tester.pump();
+    expect(find.text('Ringkasan Simulasi'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, '1000000');
+    await tester.pump();
+    expect(find.text('Ringkasan Simulasi'), findsNothing);
+
+    await tester.enterText(find.byType(TextFormField).last, '2000000');
+    await tester.enterText(find.byKey(_priceField), '500000');
+    await tester.pump();
+    expect(find.text('Ringkasan Simulasi'), findsNothing);
   });
 
   testWidgets('Next moves focus through NIK, WhatsApp, and price', (
