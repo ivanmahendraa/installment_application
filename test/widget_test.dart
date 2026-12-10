@@ -324,8 +324,10 @@ void main() {
   testWidgets('tapping outside the form dismisses field focus', (tester) async {
     await tester.pumpWidget(const MyApp());
 
-    await tester.tap(find.byKey(_nikField));
-    await tester.pump();
+    await tester.showKeyboard(find.byKey(_nikField));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
     final nikEditable = tester.widget<EditableText>(
       find.descendant(
         of: find.byKey(_nikField),
@@ -335,8 +337,9 @@ void main() {
     expect(nikEditable.focusNode.hasFocus, isTrue);
 
     await tester.tap(find.text('Pengajuan Cicilan'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(nikEditable.focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('form remains scrollable with a short viewport and keyboard', (
