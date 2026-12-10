@@ -271,16 +271,35 @@ void main() {
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 
+    final confirmationDialog = find.byType(AlertDialog);
     expect(find.text('Konfirmasi Pengajuan Cicilan'), findsOneWidget);
     expect(find.text('NIK: 1234567890123456'), findsOneWidget);
     expect(find.text('WhatsApp: 081234567890'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('Rp 7.315.000'),
-      ),
-      findsOneWidget,
-    );
+    for (final summaryText in [
+      'Harga Barang',
+      'Rp 10.000.000',
+      'Uang Muka (DP)',
+      'Rp 3.000.000',
+      'Pokok Pinjaman',
+      'Rp 7.000.000',
+      'Tenor Cicilan',
+      '3 bulan',
+      'Total Bunga',
+      'Rp 315.000',
+      'Total Pembayaran',
+      'Rp 7.315.000',
+      'Estimasi Cicilan per Bulan',
+      'Rp 2.438.333',
+    ]) {
+      expect(
+        find.descendant(
+          of: confirmationDialog,
+          matching: find.text(summaryText),
+        ),
+        findsOneWidget,
+        reason: 'Expected confirmation dialog to show "$summaryText".',
+      );
+    }
 
     await tester.tap(find.text('Tutup'));
     await tester.pumpAndSettle();
