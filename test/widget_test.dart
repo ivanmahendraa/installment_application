@@ -15,6 +15,7 @@ void main() {
     expect(find.byKey(_nikField), findsOneWidget);
     expect(find.byKey(_whatsAppField), findsOneWidget);
     expect(find.byKey(_priceField), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(4));
   });
 
   testWidgets('shows required errors for all empty fields', (tester) async {
@@ -102,6 +103,64 @@ void main() {
     await tester.pump();
     expect(_fieldText(tester, _priceField), '1.000.000');
     expect(find.text('Harga barang minimal Rp1.000.000.'), findsNothing);
+  });
+
+  testWidgets('validates required and minimum down payment', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    final form = tester.state<FormState>(find.byType(Form));
+    expect(form.validate(), isFalse);
+    await tester.pump();
+    expect(find.text('Uang muka wajib diisi.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, '1999999');
+    await tester.pump();
+    expect(find.text('DP minimal 20% dari harga barang.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, '2000000');
+    await tester.pump();
+    expect(find.text('DP minimal 20% dari harga barang.'), findsNothing);
+  });
+
+  testWidgets('requires down payment to be less than product price', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    await tester.enterText(find.byType(TextFormField).last, '10000000');
+    await tester.pump();
+    expect(
+      find.text('DP harus lebih kecil dari harga barang.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byType(TextFormField).last, '11000000');
+    await tester.pump();
+    expect(
+      find.text('DP harus lebih kecil dari harga barang.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('revalidates down payment when product price changes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    await tester.enterText(find.byType(TextFormField).last, '2000000');
+    await tester.pump();
+    expect(find.text('DP minimal 20% dari harga barang.'), findsNothing);
+
+    await tester.enterText(find.byKey(_priceField), '15000000');
+    await tester.pump();
+    expect(find.text('DP minimal 20% dari harga barang.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_priceField), '9000000');
+    await tester.pump();
+    expect(find.text('DP minimal 20% dari harga barang.'), findsNothing);
   });
 
   testWidgets('Next moves focus through NIK, WhatsApp, and price', (

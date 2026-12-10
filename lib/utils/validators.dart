@@ -26,17 +26,47 @@ String? validatePrice(String? value) {
     return 'Harga barang wajib diisi.';
   }
 
-  final digits = value.replaceAll('.', '');
-  if (!RegExp(r'^[0-9]+$').hasMatch(digits)) {
-    return 'Masukkan harga barang yang valid.';
-  }
-
-  final price = int.tryParse(digits);
+  final price = _parseRupiahAmount(value);
   if (price == null) {
     return 'Masukkan harga barang yang valid.';
   }
-  if (price < 1000000) {
+  if (price < BigInt.from(1000000)) {
     return 'Harga barang minimal Rp1.000.000.';
   }
   return null;
+}
+
+String? validateDownPayment(String? value, {required String productPrice}) {
+  if (value == null || value.isEmpty) {
+    return 'Uang muka wajib diisi.';
+  }
+
+  final price = _parseRupiahAmount(productPrice);
+  if (price == null) {
+    return null;
+  }
+
+  final downPayment = _parseRupiahAmount(value);
+  if (downPayment == null) {
+    return 'DP minimal 20% dari harga barang.';
+  }
+  if (downPayment >= price) {
+    return 'DP harus lebih kecil dari harga barang.';
+  }
+  if (downPayment * BigInt.from(100) < price * BigInt.from(20)) {
+    return 'DP minimal 20% dari harga barang.';
+  }
+  return null;
+}
+
+BigInt? _parseRupiahAmount(String? value) {
+  if (value == null || value.isEmpty) {
+    return null;
+  }
+
+  final digits = value.replaceAll('.', '');
+  if (!RegExp(r'^[0-9]+$').hasMatch(digits)) {
+    return null;
+  }
+  return BigInt.tryParse(digits);
 }

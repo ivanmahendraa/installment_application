@@ -18,12 +18,17 @@ class _InstallmentApplicationPageState
   final _nikFocusNode = FocusNode(debugLabel: 'nik');
   final _whatsAppFocusNode = FocusNode(debugLabel: 'whatsapp');
   final _priceFocusNode = FocusNode(debugLabel: 'price');
+  final _downPaymentFieldKey = GlobalKey<FormFieldState<String>>();
+  final _priceController = TextEditingController();
+  final _downPaymentController = TextEditingController();
 
   @override
   void dispose() {
     _nikFocusNode.dispose();
     _whatsAppFocusNode.dispose();
     _priceFocusNode.dispose();
+    _priceController.dispose();
+    _downPaymentController.dispose();
     super.dispose();
   }
 
@@ -89,6 +94,7 @@ class _InstallmentApplicationPageState
                     TextFormField(
                       key: const ValueKey('price-field'),
                       focusNode: _priceFocusNode,
+                      controller: _priceController,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
                       inputFormatters: [RupiahInputFormatter()],
@@ -99,6 +105,29 @@ class _InstallmentApplicationPageState
                         border: OutlineInputBorder(),
                       ),
                       validator: validatePrice,
+                      onChanged: (_) {
+                        if (_downPaymentController.text.isNotEmpty) {
+                          _downPaymentFieldKey.currentState?.validate();
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: _downPaymentFieldKey,
+                      controller: _downPaymentController,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [RupiahInputFormatter()],
+                      decoration: const InputDecoration(
+                        labelText: 'Uang Muka (DP)',
+                        prefixText: 'Rp ',
+                        hintText: 'Minimal 20% dari harga barang',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) => validateDownPayment(
+                        value,
+                        productPrice: _priceController.text,
+                      ),
                     ),
                   ],
                 ),
