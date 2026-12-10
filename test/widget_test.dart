@@ -295,6 +295,62 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await tester.pump();
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'price');
+
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'down-payment');
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(
+      tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byType(TextFormField).last,
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode
+          .hasFocus,
+      isFalse,
+    );
+  });
+
+  testWidgets('tapping outside the form dismisses field focus', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.byKey(_nikField));
+    await tester.pump();
+    final nikEditable = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(_nikField),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(nikEditable.focusNode.hasFocus, isTrue);
+
+    await tester.tap(find.text('Pengajuan Cicilan'));
+    await tester.pump();
+    expect(nikEditable.focusNode.hasFocus, isFalse);
+  });
+
+  testWidgets('form remains scrollable with a short viewport and keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+
+    await tester.pumpWidget(const MyApp());
+    final downPaymentField = find.byType(TextFormField).last;
+    await tester.ensureVisible(downPaymentField);
+    await tester.tap(downPaymentField);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
   });
 }
 
