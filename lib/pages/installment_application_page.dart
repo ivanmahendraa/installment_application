@@ -81,7 +81,6 @@ class _InstallmentApplicationPageState
                         textInputAction: TextInputAction.next,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(16),
                         ],
                         decoration: const InputDecoration(
                           labelText: 'NIK',

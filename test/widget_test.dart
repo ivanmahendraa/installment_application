@@ -41,7 +41,12 @@ void main() {
     expect(_fieldText(tester, _nikField), '123456789012');
 
     await tester.enterText(find.byKey(_nikField), '123456789012345678');
-    expect(_fieldText(tester, _nikField), '1234567890123456');
+    expect(_fieldText(tester, _nikField), '123456789012345678');
+    await tester.pump();
+    expect(
+      find.text('NIK harus terdiri dari tepat 16 digit angka.'),
+      findsOneWidget,
+    );
 
     await tester.enterText(find.byKey(_nikField), '12345');
     await tester.pump();
