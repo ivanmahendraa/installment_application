@@ -1,30 +1,129 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:installment_application/main.dart';
 
+const _nikField = ValueKey('nik-field');
+const _whatsAppField = ValueKey('whatsapp-field');
+const _priceField = ValueKey('price-field');
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('shows the basic installment application fields', (tester) async {
     await tester.pumpWidget(const MyApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Formulir Pengajuan Cicilan'), findsOneWidget);
+    expect(find.byKey(_nikField), findsOneWidget);
+    expect(find.byKey(_whatsAppField), findsOneWidget);
+    expect(find.byKey(_priceField), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('shows required errors for all empty fields', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    final form = tester.state<FormState>(find.byType(Form));
+    expect(form.validate(), isFalse);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('NIK wajib diisi.'), findsOneWidget);
+    expect(find.text('Nomor WhatsApp wajib diisi.'), findsOneWidget);
+    expect(find.text('Harga barang wajib diisi.'), findsOneWidget);
   });
+
+  testWidgets('filters NIK input and validates its length in real time', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_nikField), '1234abcd56789012');
+    expect(_fieldText(tester, _nikField), '123456789012');
+
+    await tester.enterText(find.byKey(_nikField), '123456789012345678');
+    expect(_fieldText(tester, _nikField), '1234567890123456');
+
+    await tester.enterText(find.byKey(_nikField), '12345');
+    await tester.pump();
+    expect(
+      find.text('NIK harus terdiri dari tepat 16 digit angka.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byKey(_nikField), '1234567890123456');
+    await tester.pump();
+    expect(
+      find.text('NIK harus terdiri dari tepat 16 digit angka.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('validates WhatsApp prefixes and formats', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_whatsAppField), '123');
+    await tester.pump();
+    expect(find.text('Nomor harus diawali 08 atau +628.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_whatsAppField), '081234567');
+    await tester.pump();
+    expect(find.text('Format nomor WhatsApp tidak valid.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_whatsAppField), '081234567890');
+    await tester.pump();
+    expect(find.text('Format nomor WhatsApp tidak valid.'), findsNothing);
+  });
+
+  testWidgets('accepts valid NIK, WhatsApp, and minimum price', (tester) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_nikField), '1234567890123456');
+    await tester.enterText(find.byKey(_whatsAppField), '+6281234567890');
+    await tester.enterText(find.byKey(_priceField), '1000000');
+    await tester.pump();
+
+    expect(
+      find.text('NIK harus terdiri dari tepat 16 digit angka.'),
+      findsNothing,
+    );
+    expect(find.text('Format nomor WhatsApp tidak valid.'), findsNothing);
+    expect(find.text('Harga barang minimal Rp1.000.000.'), findsNothing);
+    expect(find.text('Nomor WhatsApp wajib diisi.'), findsNothing);
+  });
+
+  testWidgets('formats price as Rupiah and enforces the minimum', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_priceField), '900000');
+    await tester.pump();
+    expect(_fieldText(tester, _priceField), '900.000');
+    expect(find.text('Harga barang minimal Rp1.000.000.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(_priceField), '1000000');
+    await tester.pump();
+    expect(_fieldText(tester, _priceField), '1.000.000');
+    expect(find.text('Harga barang minimal Rp1.000.000.'), findsNothing);
+  });
+
+  testWidgets('Next moves focus through NIK, WhatsApp, and price', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.byKey(_nikField));
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'whatsapp');
+
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pump();
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'price');
+  });
+}
+
+String _fieldText(WidgetTester tester, ValueKey<String> fieldKey) {
+  final editableField = find.descendant(
+    of: find.byKey(fieldKey),
+    matching: find.byType(EditableText),
+  );
+  return tester.widget<EditableText>(editableField).controller.text;
 }

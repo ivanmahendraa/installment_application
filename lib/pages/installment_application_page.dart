@@ -1,0 +1,112 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../utils/currency_formatter.dart';
+import '../utils/validators.dart';
+
+class InstallmentApplicationPage extends StatefulWidget {
+  const InstallmentApplicationPage({super.key});
+
+  @override
+  State<InstallmentApplicationPage> createState() =>
+      _InstallmentApplicationPageState();
+}
+
+class _InstallmentApplicationPageState
+    extends State<InstallmentApplicationPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _nikFocusNode = FocusNode(debugLabel: 'nik');
+  final _whatsAppFocusNode = FocusNode(debugLabel: 'whatsapp');
+  final _priceFocusNode = FocusNode(debugLabel: 'price');
+
+  @override
+  void dispose() {
+    _nikFocusNode.dispose();
+    _whatsAppFocusNode.dispose();
+    _priceFocusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pengajuan Cicilan')),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Form(
+                key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Formulir Pengajuan Cicilan',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Isi data pemohon dan barang yang ingin dicicil.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 24),
+                    TextFormField(
+                      key: const ValueKey('nik-field'),
+                      focusNode: _nikFocusNode,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.next,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(16),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'NIK',
+                        hintText: 'Masukkan 16 digit NIK',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: validateNik,
+                      onFieldSubmitted: (_) =>
+                          _whatsAppFocusNode.requestFocus(),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const ValueKey('whatsapp-field'),
+                      focusNode: _whatsAppFocusNode,
+                      keyboardType: TextInputType.phone,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Nomor WhatsApp',
+                        hintText: 'Contoh: 081234567890',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: validateWhatsApp,
+                      onFieldSubmitted: (_) => _priceFocusNode.requestFocus(),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const ValueKey('price-field'),
+                      focusNode: _priceFocusNode,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [RupiahInputFormatter()],
+                      decoration: const InputDecoration(
+                        labelText: 'Harga Barang',
+                        prefixText: 'Rp ',
+                        hintText: 'Minimal 1.000.000',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: validatePrice,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
