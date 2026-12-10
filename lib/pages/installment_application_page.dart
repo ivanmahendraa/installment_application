@@ -22,6 +22,8 @@ class _InstallmentApplicationPageState
   final _whatsAppFocusNode = FocusNode(debugLabel: 'whatsapp');
   final _priceFocusNode = FocusNode(debugLabel: 'price');
   final _downPaymentFieldKey = GlobalKey<FormFieldState<String>>();
+  final _nikController = TextEditingController();
+  final _whatsAppController = TextEditingController();
   final _priceController = TextEditingController();
   final _downPaymentController = TextEditingController();
   int _selectedTenor = 3;
@@ -31,6 +33,8 @@ class _InstallmentApplicationPageState
     _nikFocusNode.dispose();
     _whatsAppFocusNode.dispose();
     _priceFocusNode.dispose();
+    _nikController.dispose();
+    _whatsAppController.dispose();
     _priceController.dispose();
     _downPaymentController.dispose();
     super.dispose();
@@ -67,6 +71,7 @@ class _InstallmentApplicationPageState
                     TextFormField(
                       key: const ValueKey('nik-field'),
                       focusNode: _nikFocusNode,
+                      controller: _nikController,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
                       inputFormatters: [
@@ -86,6 +91,7 @@ class _InstallmentApplicationPageState
                     TextFormField(
                       key: const ValueKey('whatsapp-field'),
                       focusNode: _whatsAppFocusNode,
+                      controller: _whatsAppController,
                       keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
@@ -153,6 +159,12 @@ class _InstallmentApplicationPageState
                         tenorMonths: _selectedTenor,
                       ),
                     ],
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      key: const ValueKey('submit-application'),
+                      onPressed: _submitApplication,
+                      child: const Text('Ajukan Cicilan'),
+                    ),
                   ],
                 ),
               ),
@@ -181,6 +193,48 @@ class _InstallmentApplicationPageState
       productPrice: productPrice,
       downPayment: downPayment,
       tenorMonths: _selectedTenor,
+    );
+  }
+
+  void _submitApplication() {
+    if (_formKey.currentState?.validate() != true) {
+      return;
+    }
+
+    final calculation = _currentCalculation;
+    if (calculation == null) {
+      throw StateError('Valid application fields must produce a calculation.');
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Konfirmasi Pengajuan Cicilan'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('NIK: ${_nikController.text}'),
+                const SizedBox(height: 8),
+                Text('WhatsApp: ${_whatsAppController.text}'),
+                const SizedBox(height: 12),
+                InstallmentSummary(
+                  calculation: calculation,
+                  tenorMonths: _selectedTenor,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

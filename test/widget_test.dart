@@ -6,6 +6,7 @@ import 'package:installment_application/main.dart';
 const _nikField = ValueKey('nik-field');
 const _whatsAppField = ValueKey('whatsapp-field');
 const _priceField = ValueKey('price-field');
+const _submitButton = ValueKey('submit-application');
 
 void main() {
   testWidgets('shows the basic installment application fields', (tester) async {
@@ -229,6 +230,56 @@ void main() {
     await tester.enterText(find.byKey(_priceField), '500000');
     await tester.pump();
     expect(find.text('Ringkasan Simulasi'), findsNothing);
+  });
+
+  testWidgets('rejects invalid applications without opening a dialog', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    final submitButton = find.byKey(_submitButton);
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Konfirmasi Pengajuan Cicilan'), findsNothing);
+    expect(find.text('NIK wajib diisi.'), findsOneWidget);
+    expect(find.text('Nomor WhatsApp wajib diisi.'), findsOneWidget);
+    expect(find.text('Harga barang wajib diisi.'), findsOneWidget);
+    expect(find.text('Uang muka wajib diisi.'), findsOneWidget);
+  });
+
+  testWidgets('shows and closes confirmation for a valid application', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.enterText(find.byKey(_nikField), '1234567890123456');
+    await tester.enterText(find.byKey(_whatsAppField), '081234567890');
+    await tester.enterText(find.byKey(_priceField), '10000000');
+    await tester.enterText(find.byType(TextFormField).last, '3000000');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final submitButton = find.byKey(_submitButton);
+    await tester.ensureVisible(submitButton);
+    await tester.tap(submitButton);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Konfirmasi Pengajuan Cicilan'), findsOneWidget);
+    expect(find.text('NIK: 1234567890123456'), findsOneWidget);
+    expect(find.text('WhatsApp: 081234567890'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Rp 7.315.000'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Konfirmasi Pengajuan Cicilan'), findsNothing);
   });
 
   testWidgets('Next moves focus through NIK, WhatsApp, and price', (
