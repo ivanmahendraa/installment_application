@@ -352,6 +352,40 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('disposes controllers and focus nodes when page is removed', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    final controllers = <TextEditingController>[];
+    for (final field in tester.widgetList<TextFormField>(
+      find.byType(TextFormField),
+    )) {
+      final controller = field.controller;
+      if (controller == null) {
+        fail('Expected every form field to expose its controller.');
+      }
+      controllers.add(controller);
+    }
+
+    final focusNodes = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .map((field) => field.focusNode)
+        .toList();
+    expect(controllers, hasLength(4));
+    expect(focusNodes, hasLength(4));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    for (final controller in controllers) {
+      expect(() => controller.addListener(() {}), throwsA(isA<FlutterError>()));
+    }
+    for (final focusNode in focusNodes) {
+      expect(() => focusNode.addListener(() {}), throwsA(isA<FlutterError>()));
+    }
+  });
 }
 
 String _fieldText(WidgetTester tester, ValueKey<String> fieldKey) {
